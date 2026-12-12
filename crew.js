@@ -18,6 +18,17 @@ const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
 const mix=(a,b,t)=>a+(b-a)*t;
 const NAVY='#00005B',RED='#C52525';
 
+/* one crisp round dot, drawn at device resolution so it stays a circle and
+   not a soft square once the phone scales the canvas up */
+function makeDot(color,dDev){
+  const c=document.createElement('canvas');
+  c.width=c.height=dDev;
+  const g=c.getContext('2d');
+  g.fillStyle=color;
+  g.beginPath();g.arc(dDev/2,dDev/2,Math.max(0.5,dDev/2-0.5),0,Math.PI*2);g.fill();
+  return c;
+}
+
 /* ---------------- photo -> dot portrait ----------------
    Each portrait is sampled from a real photo. To swap a photo, replace the
    file in photos/ with one of the same name (or change that member's one
@@ -146,6 +157,7 @@ function buildAnchor(){
 
 /* ---------------- state + lazy build ---------------- */
 let portraits=[],anchorDots=[],chain=[],rnds=[],heroH=0,beatH=0,heroBox=null,heroLift=0;
+let dpr=1,dotS=0,dotNavy=null,dotRed=null;
 const built=new Array(N).fill(false);
 function ensure(i){
   if(i<0||i>=N) return;
@@ -158,9 +170,16 @@ function ensure(i){
 }
 function build(){
   const wide=innerWidth>820;
-  W=cv.width=innerWidth;H=cv.height=innerHeight;
+  W=innerWidth;H=innerHeight;
+  dpr=Math.min(devicePixelRatio||1,3);
+  cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
   heroH=Math.round(H*0.95); beatH=Math.round(H*1.30);
   cell=wide?Math.max(3,Math.round(Math.min(W,H)*0.0058)):Math.max(4,Math.round(Math.min(W,H)*0.0102));
+  /* each dot is a circle about 60% of the grid step, so there are gaps and the
+     photo reads through them; never grow the dot to fill the gap */
+  const dd=Math.max(2,Math.round(cell*0.60*dpr));
+  dotNavy=makeDot(NAVY,dd);dotRed=makeDot(RED,dd);dotS=dd/dpr;
   ps=wide?Math.min(W*0.28,H*0.245):Math.min(W*0.42,H*0.152);
   cx=wide?W*0.545:W*0.5; cy=wide?H*0.49:H*0.335;
   heroLift=wide?0:(H*0.66-cy);
@@ -285,11 +304,10 @@ function frame(now){
       a=mix(spot,1,full);
       if(a<0.03) continue;
     }
-    const px=x|0, py=y|0;
+    const px=Math.round(x*dpr)/dpr, py=Math.round(y*dpr)/dpr;
     if(px<-cell||py<-cell||px>W||py>H) continue;
     ctx.globalAlpha=a;
-    ctx.fillStyle=red?RED:NAVY;
-    ctx.fillRect(px,py,cell,cell);
+    ctx.drawImage(red?dotRed:dotNavy,px-dotS*0.5,py-dotS*0.5,dotS,dotS);
   }
   ctx.globalAlpha=1;
 

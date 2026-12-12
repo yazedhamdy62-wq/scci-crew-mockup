@@ -1,14 +1,14 @@
 (()=>{
 /* ---------------- data: placeholder crew from js/data.js ---------------- */
 const MEMBERS=[
-  {name:"Rania Hassan",role:"Captain",bio:"Leads the crew and keeps the ship on course. Loves clear plans and strong coffee.",skills:["Leadership","Planning","Public speaking"],hat:1,patch:0,beard:0,dir:1},
-  {name:"Omar Adel",role:"First Mate",bio:"Right hand of the captain. Makes sure every task has a name next to it.",skills:["Coordination","Reports","Problem solving"],hat:0,patch:1,beard:0,dir:-1},
-  {name:"Salma Nabil",role:"Gunner",bio:"Builds and breaks things in the IT team. Calm when the build fails.",skills:["Web","Security","Git"],hat:1,patch:0,beard:0,dir:-1},
-  {name:"Karim Samy",role:"Quartermaster",bio:"Looks after the crew: onboarding, mood and fair shifts.",skills:["Communication","Events","Mentoring"],hat:1,patch:1,beard:1,dir:1},
-  {name:"Mariam Tarek",role:"Cartographer",bio:"Draws the maps: posters, screens and anything that needs to look good.",skills:["UI/UX","Illustration","Branding"],hat:0,patch:0,beard:0,dir:1},
-  {name:"Youssef Ali",role:"Navigator",bio:"Plans the workshops and finds the best speakers for each route.",skills:["Teaching","Research","Scheduling"],hat:1,patch:0,beard:1,dir:-1},
-  {name:"Nour Khaled",role:"Lookout",bio:"Always watching the horizon with a camera in hand.",skills:["Photography","Video","Social media"],hat:0,patch:1,beard:0,dir:1},
-  {name:"Hana Ibrahim",role:"Bosun",bio:"Keeps the deck tidy and the event day running on time.",skills:["Logistics","Teamwork","Budget"],hat:1,patch:0,beard:0,dir:-1}
+  {name:"Rania Hassan",role:"Captain",bio:"Leads the crew and keeps the ship on course. Loves clear plans and strong coffee.",skills:["Leadership","Planning","Public speaking"],photo:"photos/standin-a.svg"},
+  {name:"Omar Adel",role:"First Mate",bio:"Right hand of the captain. Makes sure every task has a name next to it.",skills:["Coordination","Reports","Problem solving"],photo:"photos/standin-b.svg"},
+  {name:"Salma Nabil",role:"Gunner",bio:"Builds and breaks things in the IT team. Calm when the build fails.",skills:["Web","Security","Git"],photo:"photos/standin-a.svg"},
+  {name:"Karim Samy",role:"Quartermaster",bio:"Looks after the crew: onboarding, mood and fair shifts.",skills:["Communication","Events","Mentoring"],photo:"photos/standin-b.svg"},
+  {name:"Mariam Tarek",role:"Cartographer",bio:"Draws the maps: posters, screens and anything that needs to look good.",skills:["UI/UX","Illustration","Branding"],photo:"photos/standin-a.svg"},
+  {name:"Youssef Ali",role:"Navigator",bio:"Plans the workshops and finds the best speakers for each route.",skills:["Teaching","Research","Scheduling"],photo:"photos/standin-b.svg"},
+  {name:"Nour Khaled",role:"Lookout",bio:"Always watching the horizon with a camera in hand.",skills:["Photography","Video","Social media"],photo:"photos/standin-a.svg"},
+  {name:"Hana Ibrahim",role:"Bosun",bio:"Keeps the deck tidy and the event day running on time.",skills:["Logistics","Teamwork","Budget"],photo:"photos/standin-b.svg"}
 ];
 const N=MEMBERS.length;
 
@@ -18,103 +18,62 @@ const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
 const mix=(a,b,t)=>a+(b-a)*t;
 const NAVY='#00005B',RED='#C52525';
 
-/* ---------------- the bust outline (side view, facing +x) ---------------- */
-const HEAD=[
- [-0.15,0.470],[-0.03,0.500],[0.09,0.480],[0.175,0.425],[0.222,0.335],[0.234,0.245],
- [0.208,0.188],[0.250,0.150],[0.200,0.112],[0.236,0.072],[0.302,0.028],[0.312,-0.006],
- [0.232,-0.030],[0.228,-0.052],[0.258,-0.072],[0.220,-0.098],[0.238,-0.132],[0.192,-0.188],
- [0.152,-0.252],[0.132,-0.342],[0.290,-0.430],[0.760,-0.560],[0.840,-0.930],
- [-0.840,-0.930],[-0.740,-0.560],[-0.250,-0.440],[-0.210,-0.340],[-0.295,-0.255],
- [-0.350,-0.100],[-0.360,0.100],[-0.325,0.300],[-0.250,0.420]
-];
-const HAT_BRIM=[[-0.500,0.440],[-0.440,0.392],[0.000,0.342],[0.440,0.392],[0.500,0.440],
- [0.420,0.372],[0.000,0.316],[-0.420,0.372]];
-const HAT_CROWN=[[-0.262,0.348],[-0.222,0.500],[-0.020,0.548],[0.160,0.512],[0.240,0.420],[0.262,0.348]];
-
-function inPoly(px,py,poly){
-  let inside=false;
-  for(let i=0,j=poly.length-1;i<poly.length;j=i++){
-    const xi=poly[i][0],yi=poly[i][1],xj=poly[j][0],yj=poly[j][1];
-    if(((yi>py)!==(yj>py))&&(px<(xj-xi)*(py-yi)/(yj-yi)+xi)) inside=!inside;
-  }
-  return inside;
+/* ---------------- photo -> dot portrait ----------------
+   Each portrait is sampled from a real photo. To swap a photo, replace the
+   file in photos/ with one of the same name (or change that member's one
+   "photo:" line above). Nothing else changes. A photo with a transparent
+   background uses its alpha as a cut-out; otherwise the face is masked into
+   the medallion circle. */
+const imgs={};
+let loadAll=null;
+function preloadPhotos(){
+  if(loadAll) return loadAll;
+  loadAll=Promise.all(MEMBERS.map(m=>new Promise(res=>{
+    const im=new Image();
+    im.onload=()=>{imgs[m.photo]=im;res(1)};
+    im.onerror=()=>{imgs[m.photo]=null;res(0)};
+    im.src=m.photo;
+  }))).then(()=>true);
+  return loadAll;
 }
-function distPoly(px,py,poly){
-  let best=1e9;
-  for(let i=0,j=poly.length-1;i<poly.length;j=i++){
-    const ax=poly[j][0],ay=poly[j][1],bx=poly[i][0],by=poly[i][1];
-    const dx=bx-ax,dy=by-ay,h=clamp(((px-ax)*dx+(py-ay)*dy)/(dx*dx+dy*dy||1),0,1);
-    best=Math.min(best,Math.hypot(px-ax-dx*h,py-ay-dy*h));
-  }
-  return best;
-}
-const ell=(x,y,rx,ry)=>{const k=Math.hypot(x/rx,y/ry);return (k-1)*Math.min(rx,ry)};
-const smin=(a,b,k)=>{const h=Math.max(k-Math.abs(a-b),0)/k;return Math.min(a,b)-h*h*k*.25};
-const smax=(a,b,k)=>-smin(-a,-b,k);
 const BAYER=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
 const dith=(c,r)=>(BAYER[(r&3)*4+(c&3)]+.5)/16;
-
-function headwear(x,y,v){
-  if(v.hat){
-    const brim=inPoly(x,y,HAT_BRIM)?-1:1;
-    const crown=inPoly(x,y,HAT_CROWN)?-1:1;
-    return Math.min(brim,crown);
-  }
-  let b=ell(x,y-0.30,0.345,0.245);
-  b=smax(b,-(y-0.02),.02);
-  b=smin(b,ell(Math.abs(x)-0.31,y-0.185,0.07,0.055),.04);
-  return b;
-}
-function beardOf(x,y,v){
-  if(!v.beard) return 1;
-  return smax(ell(x-0.12,y+0.16,0.245,0.165),-(y+0.06),.03);
-}
-
-/* ---------------- build one portrait on the dot grid ---------------- */
-let W=0,H=0,cell=5,ps=200,cx=0,cy=0,M=0;
 function buildPortrait(v){
-  const x0=-1.06,x1=1.06,y0=-1.08,y1=0.76,step=cell/ps;
-  const cols=Math.ceil((x1-x0)/step),rows=Math.ceil((y1-y0)/step);
-  const mask=new Uint8Array(cols*rows),edge=new Float32Array(cols*rows),wear=new Uint8Array(cols*rows);
-  const poly=HEAD.map(([x,y])=>[x*v.dir,y]);
-  const polyHat=HAT_BRIM.map(([x,y])=>[x*v.dir,y]).concat(HAT_CROWN.map(([x,y])=>[x*v.dir,y]));
-  for(let r=0;r<rows;r++){
-    const y=y1-r*step;
-    for(let c=0;c<cols;c++){
-      const xd=(x0+c*step)*v.dir, id=r*cols+c;
-      const inHead=inPoly(xd,y,poly);
-      const w=1;
-      if(!inHead && w>=0) continue;
-      mask[id]=1; wear[id]=(w<0)?1:0;
-      const dHead=inHead?distPoly(xd,y,poly):1e9;
-      const dHat=(w<0)?distPoly(xd,y,polyHat):1e9;
-      edge[id]=Math.min(dHead,dHat);
+  const cols=Math.max(12,Math.round(2*ps/cell)),rows=cols;
+  const oc=document.createElement('canvas');oc.width=cols;oc.height=rows;
+  const o=oc.getContext('2d');
+  const cand=[];
+  const img=imgs[v.photo];
+  if(img){
+    const iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height;
+    const side=Math.min(iw,ih);
+    const sx=clamp(iw*0.5-side/2,0,iw-side),sy=clamp(ih*0.34-side/2,0,ih-side);
+    o.drawImage(img,sx,sy,side,side,0,0,cols,rows);
+    const d=o.getImageData(0,0,cols,rows).data;
+    for(let r=0;r<rows;r++){
+      for(let c=0;c<cols;c++){
+        const u=((c+0.5)/cols*2-1)*0.985,w=((r+0.5)/rows*2-1)*0.985;
+        const rr=Math.hypot(u,w);
+        if(rr>1) continue;
+        const k=(r*cols+c)*4;
+        if(d[k+3]/255<0.45) continue;
+        const lum=(0.299*d[k]+0.587*d[k+1]+0.114*d[k+2])/255;
+        let dens=(1-lum)*1.08;
+        dens*=clamp((1.02-rr)/0.09,0,1);
+        cand.push({x:cx+u*ps,y:cy-0.10*ps+w*ps,d:dens});
+      }
+    }
+  }else{
+    /* no photo loaded yet: a plain disc keeps the page moving */
+    for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+      const u=((c+0.5)/cols*2-1),w=((r+0.5)/rows*2-1);
+      const rr=Math.hypot(u,w); if(rr>1) continue;
+      cand.push({x:cx+u*ps,y:cy-0.10*ps+w*ps,d:0.5+0.4*(1-rr)});
     }
   }
-  const at=(r,c)=>(r<0||c<0||r>=rows||c>=cols)?0:mask[r*cols+c];
-  const out=[];
-  for(let r=0;r<rows;r++){
-    const y=y1-r*step;
-    for(let c=0;c<cols;c++){
-      const id=r*cols+c, inside=mask[id]===1;
-      const nb=at(r-1,c)+at(r+1,c)+at(r,c-1)+at(r,c+1);
-      const xd=(x0+c*step)*v.dir;
-      let dens=0,red=0;
-      if(inside){
-        const hat=wear[id]===1;
-        const sh=0.56-0.20*xd*v.dir-0.26*y;
-        dens=hat?0.84:clamp(sh,0.24,0.90);
-        if(edge[id]<step*1.2) dens=0.96;
-        if(y<-0.84) dens*=clamp((y+1.00)/0.16,0,1);
-        if(hat) red=1;
-        if(r%13===0&&c%17===0) red=1;
-        if(v.patch&&ell(xd-0.148*v.dir,y-0.150,0.085,0.070)<0){dens=0.95;red=1}
-        else if(!hat&&ell(xd-0.145*v.dir,y-0.150,0.058,0.030)<0) dens=0;
-      }else if(nb>0) dens=0.24;
-      if(dens<=dith(c,r)) continue;
-      out.push({x:cx+(x0+c*step)*ps, y:cy+((y1+y0)/2-y)*ps, c:red});
-    }
-  }
+  cand.sort((p,q)=>q.d-p.d);
+  const target=Math.round(cols*cols*0.34);
+  const out=cand.slice(0,target).map(p=>({x:p.x,y:p.y,c:0}));
   /* a dotted ring frames the portrait like a ship's medallion */
   const R1=1.00,R2=1.055,acx=cx,acy=cy-0.10*ps;
   for(let ring=0;ring<2;ring++){
@@ -122,7 +81,7 @@ function buildPortrait(v){
     const n=Math.round(2*Math.PI*R/(cell*1.05));
     for(let k=0;k<n;k++){
       const a=k/n*Math.PI*2+ring*0.06;
-      out.push({x:acx+Math.cos(a)*R, y:acy+Math.sin(a)*R, c:(k%16===3)?1:0});
+      out.push({x:acx+Math.cos(a)*R, y:acy+Math.sin(a)*R, c:(k%16===3)?1:0, r:1});
     }
   }
   return out;
@@ -186,12 +145,13 @@ function buildAnchor(){
 }
 
 /* ---------------- state + lazy build ---------------- */
-let portraits=[],anchorDots=[],chain=[],rnds=[],heroH=0,beatH=0;
+let portraits=[],anchorDots=[],chain=[],rnds=[],heroH=0,beatH=0,heroBox=null,heroLift=0;
 const built=new Array(N).fill(false);
 function ensure(i){
   if(i<0||i>=N) return;
   if(built[i]) return;
   const raw=buildPortrait(MEMBERS[i]);
+  if(!raw) return;
   if(!M) M=raw.length;
   portraits[i]=resample(raw,M);
   built[i]=true;
@@ -202,9 +162,14 @@ function build(){
   heroH=Math.round(H*0.95); beatH=Math.round(H*1.30);
   cell=wide?Math.max(3,Math.round(Math.min(W,H)*0.0058)):Math.max(4,Math.round(Math.min(W,H)*0.0102));
   ps=wide?Math.min(W*0.28,H*0.245):Math.min(W*0.42,H*0.152);
-  cx=W*0.5; cy=wide?H*0.49:H*0.335;
+  cx=wide?W*0.545:W*0.5; cy=wide?H*0.49:H*0.335;
+  heroLift=wide?0:(H*0.66-cy);
   M=0; built.fill(false); portraits=new Array(N);
-  ensure(0); ensure(1);
+  const kids=[...hero.children].map(el=>el.getBoundingClientRect());
+  const bx0=Math.min(...kids.map(r=>r.left)),by0=Math.min(...kids.map(r=>r.top));
+  const bx1=Math.max(...kids.map(r=>r.right)),by1=Math.max(...kids.map(r=>r.bottom));
+  heroBox={x0:bx0-18,y0:by0-14,x1:bx1+18,y1:by1+14};
+  preloadPhotos().then(()=>{M=0;built.fill(false);portraits=new Array(N);ensure(0);ensure(1)});
   chain=buildChain(cx,cy+ps*0.86,H+120);
   anchorDots=resample(buildAnchor(),M);
   rnds=new Float32Array(M);for(let i=0;i<M;i++){const a=Math.sin(i*127.1+3.7)*43758.5453;rnds[i]=a-Math.floor(a)}
@@ -229,14 +194,13 @@ const cards=MEMBERS.map((m,i)=>{
   return el;
 });
 
-/* ---------------- pointer ---------------- */
-const ptr={x:-1e4,y:-1e4,vx:0,vy:0,on:false};
-function point(x,y){if(ptr.on){ptr.vx=clamp(x-ptr.x,-70,70);ptr.vy=clamp(y-ptr.y,-70,70)}ptr.x=x;ptr.y=y;ptr.on=true}
-addEventListener('pointermove',e=>point(e.clientX,e.clientY),{passive:true});
-addEventListener('pointerdown',e=>point(e.clientX,e.clientY),{passive:true});
-addEventListener('touchmove',e=>{if(e.touches[0])point(e.touches[0].clientX,e.touches[0].clientY)},{passive:true});
-addEventListener('touchend',()=>{ptr.on=false;ptr.x=ptr.y=-1e4},{passive:true});
-addEventListener('mouseleave',()=>{ptr.on=false;ptr.x=ptr.y=-1e4});
+/* ---------------- pointer: only reveals the dot layer over the photo ---------------- */
+const ptr={x:-1e4,y:-1e4,on:false};
+const setPtr=(x,y)=>{ptr.x=x;ptr.y=y;ptr.on=true};
+addEventListener('pointermove',e=>setPtr(e.clientX,e.clientY),{passive:true});
+addEventListener('pointerdown',e=>setPtr(e.clientX,e.clientY),{passive:true});
+addEventListener('touchstart',e=>{if(e.touches[0])setPtr(e.touches[0].clientX,e.touches[0].clientY)},{passive:true});
+addEventListener('touchmove',e=>{if(e.touches[0])setPtr(e.touches[0].clientX,e.touches[0].clientY)},{passive:true});
 document.getElementById('burger').addEventListener('click',()=>document.getElementById('menu').classList.toggle('open'));
 
 /* ---------------- the scroll film ---------------- */
@@ -244,8 +208,23 @@ const hero=document.getElementById('hero'),foot=document.getElementById('foot'),
 const rail=document.getElementById('rail'),railNum=document.getElementById('railNum'),railRole=document.getElementById('railRole'),railBar=document.getElementById('railBar');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const A=0.30,B=0.50,C=0.74,D=0.84;      /* hold · dissolve · chain · hang · converge */
-const off=new Float32Array(20000),off2=new Float32Array(20000),vel=new Float32Array(20000),vel2=new Float32Array(20000);
 
+/* ---------------- the photo under the dots ---------------- */
+function drawPhoto(idx,alpha,dy){
+  if(alpha<=0.012) return;
+  const img=imgs[MEMBERS[idx].photo];
+  if(!img) return;
+  const R=ps*0.985, acx=cx, acy=cy-0.10*ps+dy;
+  const iw=img.naturalWidth||img.width, ih=img.naturalHeight||img.height;
+  const side=Math.min(iw,ih);
+  const sx=clamp(iw*0.5-side/2,0,iw-side), sy=clamp(ih*0.34-side/2,0,ih-side);
+  ctx.save();
+  ctx.globalAlpha=alpha;
+  ctx.beginPath(); ctx.arc(acx,acy,R,0,Math.PI*2); ctx.clip();
+  ctx.drawImage(img,sx,sy,side,side,acx-R,acy-R,R*2,R*2);
+  ctx.restore();
+  ctx.globalAlpha=1;
+}
 function frame(now){
   if(!M){requestAnimationFrame(frame);return}
   const sy=scrollY;
@@ -254,36 +233,30 @@ function frame(now){
   const t=clamp(g-i,0,1);
   ensure(i); ensure(Math.min(N-1,i+1));
   const cur=portraits[i]||portraits[0];
-  const target=(i+1<N)?(portraits[i+1]||portraits[i]):anchorDots;
+  const lastBeat=(i+1>=N);
+  const target=lastBeat?anchorDots:(portraits[i+1]||portraits[i]);
+  const wd=W>820;
+  const hOp=clamp(1-sy/(heroH*0.6),0,1);
+  const intro=clamp(sy/(heroH*0.85),0,1);
+  const dy=heroLift*(1-smooth(intro));
+  const full=smooth((t-(A-0.06))/0.06)*(lastBeat?1:(1-smooth((t-0.94)/0.06)));
+  const aCur=1-smooth((t-(A-0.07))/0.07);
+  const aNext=lastBeat?0:smooth((t-0.94)/0.06);
+  const reveal=wd?168:136;
 
   ctx.clearRect(0,0,W,H);
-  const R=Math.min(150,Math.min(W,H)*0.19),R2=R*R;
-  const speed=Math.min(1,Math.hypot(ptr.vx,ptr.vy)/34);
-  const wd=W>820;
-  const ccx=ptr.on?ptr.x:(wd?W*0.62:cx), ccy=ptr.on?ptr.y:(wd?H*0.42:H*0.70);
-  const intro=clamp(sy/(heroH*0.85),0,1);          /* dots gather while the hero copy is up */
+  drawPhoto(i,aCur,dy);
+  if(!lastBeat) drawPhoto(i+1,aNext,0);
 
   for(let j=0;j<M;j++){
     const pA=cur[j],pB=target[j],ch=chain[j%chain.length],r=rnds[j];
     let x=pA.x,y=pA.y,red=pA.c===1;
-    if(g<0){
-      /* hero: a loose cloud gathers into the first portrait */
-      const k=smooth(intro);
-      const q=Math.abs(Math.sin(j*12.9898+78.233)*43758.5453)%1;
-      const ang=q*6.283+now*0.0003*(0.4+r);
-      const rad=40+Math.sqrt(r)*Math.min(W,H)*0.40;
-      x=mix(ccx+Math.cos(ang)*rad*1.2, x, k);
-      y=mix(ccy+Math.sin(ang)*rad*0.8, y, k);
-      const sw=Math.sin(k*Math.PI)*(24+r*70);
-      x+=Math.cos(ang+1.6)*sw*(1-k*0.2); y+=Math.sin(ang+1.6)*sw*(1-k*0.2);
-      red=false;
-      if(r>0.42+0.58*k) continue;
-    }else if(t>A){
+    if(t>A){
       const k1=smooth((t-A-r*0.07)/(B-A-0.07));
       if(k1>0){
         const ang=r*6.283+now*0.00032*(0.4+r);
-        const rad=45+r*Math.min(W,H)*0.33;
-        const clx=ccx+Math.cos(ang)*rad*1.15, cly=ccy+Math.sin(ang)*rad*0.72;
+        const rad=45+r*Math.min(W,H)*(wd?0.33:0.26);
+        const clx=cx+Math.cos(ang)*rad*1.15, cly=cy+Math.sin(ang)*rad*0.72;
         x=mix(x,clx,k1); y=mix(y,cly,k1);
         const sw=Math.sin(k1*Math.PI)*(26+r*86);
         x+=Math.cos(ang+1.6)*sw; y+=Math.sin(ang+1.6)*sw;
@@ -299,23 +272,28 @@ function frame(now){
     }else{
       if(!reduce) y+=Math.sin(now*0.0011+j*0.7)*0.7;
     }
-    const dx=x+off[j]-ptr.x, dy=y+off2[j]-ptr.y, d2=dx*dx+dy*dy;
-    if(d2<R2){
-      const d=Math.sqrt(d2)||1,f=1-d/R,push=f*(1.1+speed*2.4);
-      vel[j]+=(dx/d)*push*r+(r-0.5)*f*2.6+ptr.vx*f*0.09*r;
-      vel2[j]+=(dy/d)*push*r+(r-0.5)*f*2.6+ptr.vy*f*0.09*r;
+    y+=dy;
+    /* the dots keep clear of the hero copy while it is on screen */
+    if(hOp>0.02&&heroBox&&x>heroBox.x0&&x<heroBox.x1&&y>heroBox.y0&&y<heroBox.y1) continue;
+    let a=1;
+    if(full<0.999&&!(pA.r&&pB.r)){
+      let spot=0;
+      if(ptr.on){
+        const d=Math.hypot(x-ptr.x,y-ptr.y);
+        spot=clamp(1-d/reveal,0,1); spot=spot*spot*(3-2*spot);
+      }
+      a=mix(spot,1,full);
+      if(a<0.03) continue;
     }
-    vel[j]=(vel[j]-off[j]*0.035)*0.84; vel2[j]=(vel2[j]-off2[j]*0.035)*0.84;
-    off[j]+=vel[j]; off2[j]+=vel2[j];
-    const px=(x+off[j])|0, py=(y+off2[j])|0;
+    const px=x|0, py=y|0;
     if(px<-cell||py<-cell||px>W||py>H) continue;
+    ctx.globalAlpha=a;
     ctx.fillStyle=red?RED:NAVY;
     ctx.fillRect(px,py,cell,cell);
   }
-  ptr.vx*=0.86; ptr.vy*=0.86;
+  ctx.globalAlpha=1;
 
   /* copy */
-  const hOp=clamp(1-sy/(heroH*0.6),0,1);
   hero.style.opacity=hOp; hero.style.visibility=hOp<0.02?'hidden':'visible';
   cards.forEach((el,k)=>{
     const d=g-k;

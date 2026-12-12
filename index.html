@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Crew — SCCI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Irish+Grover&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="crew.css">
+</head>
+<body>
+
+<header>
+  <a class="logo" href="#">
+    <span class="mark"><svg viewBox="0 0 24 24"><circle cx="12" cy="6" r="2.4"/><path d="M12 8.4V19"/><path d="M5.5 13a6.5 6.5 0 0 0 13 0"/><path d="M8.6 10.6h6.8"/></svg></span>
+    <h1>SCCI</h1>
+  </a>
+  <nav class="navLinks">
+    <a href="#">Home</a><a href="#">About us</a><a href="#">Workshops</a>
+    <a href="#" class="active">Crew</a><a href="#">Gallery</a><a href="#">Contact</a>
+  </nav>
+  <button class="burger" id="burger" aria-label="Menu"><i></i><i></i><i></i></button>
+</header>
+<div id="menu">
+  <a href="#">Landing</a><a href="#">Home</a><a href="#">About us</a><a href="#">Workshops</a>
+  <a href="#">Workshop details</a><a href="#" class="active">Crew</a><a href="#">Crew profile</a>
+  <a href="#">Gallery</a><a href="#">Contact</a>
+</div>
+
+<canvas id="stage"></canvas>
+
+<div id="hero">
+  <span class="eyebrow">SCCI · The crew</span>
+  <h1>Eight sailors,<br>one chain</h1>
+  <p>Every member holds the next one. Scroll and follow the links down the chain, from the captain to the last hand on deck.</p>
+  <div class="hint"><span></span>Scroll</div>
+</div>
+
+<div id="cards"></div>
+
+<div id="rail"><b id="railNum">01</b><span id="railRole">Captain</span><div class="bar"><i id="railBar"></i></div><span>/ 08</span></div>
+
+<div id="foot">
+  <h2>Drop anchor</h2>
+  <p>That is the whole crew, hand in hand down the chain. Want a place on it?</p>
+  <div class="row"><a class="btn" href="#">Join the crew</a><a class="btn ghost" href="#">See the workshops</a></div>
+</div>
+<div id="legal">2027 itscci all right reserved</div>
+
+<script src="crew.js"></script>
+</body>
+</html>
